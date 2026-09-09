@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hsda-encuesta-v1';
+const CACHE_NAME = 'hsda-encuesta-v2';
 const ASSETS = [
   './',
   './index.html',

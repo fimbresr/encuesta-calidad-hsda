@@ -50,7 +50,7 @@ Todos los recursos (fuentes Avenir, logos, estilos, JS) están **embebidos en `i
 
 ### URL del Web App
 ```
-https://script.google.com/macros/s/AKfycbyORy-qKUvKSKMFrNiUrI1P5BY5ShyOsY8iGLYFzatB6iEK-LhHm2sqZOs8HmUlwyPi/exec
+https://script.google.com/macros/s/AKfycbwzsMVJn8F4AOBiaxR8IjsabltoUP4Yi1xDigLC5LOlFGW-j71gbNaw8m3HkGjsPVDv/exec
 ```
 
 ### Columnas del Google Sheet
