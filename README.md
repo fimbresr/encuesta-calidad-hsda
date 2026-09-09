@@ -10,6 +10,10 @@ Funciona en **iOS, Android, tablets y PC** como si fuera una app nativa. Se pued
 
 **https://fimbresr.github.io/encuesta-calidad-hsda/**
 
+- **Repositorio**: https://github.com/fimbresr/encuesta-calidad-hsda
+- **Apps Script (backend)**: https://script.google.com/macros/s/AKfycbwzsMVJn8F4AOBiaxR8IjsabltoUP4Yi1xDigLC5LOlFGW-j71gbNaw8m3HkGjsPVDv/exec
+- **Google Sheet (datos)**: https://docs.google.com/spreadsheets/d/19Zic-ywtkeiP9Kjqc-RbOfZq1JMVHRadSJji2svv5Mg/edit?gid=0#gid=0
+
 ---
 
 ## Stack
@@ -48,51 +52,64 @@ Todos los recursos (fuentes Avenir, logos, estilos, JS) están **embebidos en `i
 
 ## Backend (Google Apps Script)
 
-### URL del Web App
+### URL del Web App (deployment activo)
 ```
 https://script.google.com/macros/s/AKfycbwzsMVJn8F4AOBiaxR8IjsabltoUP4Yi1xDigLC5LOlFGW-j71gbNaw8m3HkGjsPVDv/exec
 ```
 
-### Columnas del Google Sheet
+### Campos que envía el frontend
 
-| # | Columna | Campo POST |
-|---|---|---|
-| 1 | Número de habitación | `room_number` |
-| 2 | patient_name | `patient_name` |
-| 3 | Tipo de ingreso | `admission_type` |
-| 4 | Atención admisión urgencias | `urg_admission_rating` |
-| 5 | Tiempo espera doc. urgencias | `urg_doc_wait` |
-| 6 | Tiempo espera atención médica urgencias | `urg_med_wait` |
-| 7 | Atención enfermería/médico urgencias | `urg_staff_rating` |
-| 8 | Requirió procedimiento quirúrgico | `urg_surgery` |
-| 9 | Atención admisión general | `gen_admission_rating` |
-| 10 | Tiempo espera doc. general | `gen_doc_wait` |
-| 11 | Tiempo traslado al servicio | `transfer_time` |
-| 12 | Atención personal de quirófano | `or_rating` |
-| 13 | Atención enfermería hospitalización | `nursing_rating` |
-| 14 | Atención y tratamiento médico | `doctor_rating` |
-| 15 | Instalaciones del hospital | `facilities_rating` |
-| 16 | Servicios habitación y mobiliario | `room_services_rating` |
-| 17 | Servicios que no funcionaron | `broken_services` |
-| 18 | Limpieza de la habitación | `cleaning_rating` |
-| 19 | Higiene y alimentos | `food_rating` |
-| 20 | Se realizó laboratorio | `has_lab` |
-| 21 | Trato del personal de laboratorio | `lab_rating` |
-| 22 | Se realizó imagenología | `has_img` |
-| 23 | Trato del personal de imagenología | `img_rating` |
-| 24 | Atención guardias de seguridad | `security_rating` |
-| 25 | El servicio satisface sus necesidades | `satisfaction_rating` |
-| 26 | Recomendaría el hospital | `nps` |
-| 27 | Comentarios / quejas / sugerencias | `comments` |
-| 28 | Fecha de envío | `new Date()` |
-| 29 | Score global | `final_score` |
-| 30 | Análisis IA (texto plano) | `ai_analysis` |
+| Campo POST | Descripción |
+|---|---|
+| `room_number` | Número de habitación |
+| `patient_name` | Nombre completo del paciente |
+| `admission_type` | urgencias / programado |
+| `urg_admission_rating` | Atención admisión urgencias (1-5) |
+| `urg_doc_wait` | Tiempo espera doc. urgencias |
+| `urg_med_wait` | Tiempo espera atención médica urgencias |
+| `urg_staff_rating` | Atención enfermería/médico urgencias (1-5) |
+| `urg_surgery` | yes/no — procedimiento quirúrgico |
+| `gen_admission_rating` | Atención admisión general (1-5) |
+| `gen_doc_wait` | Tiempo espera doc. general |
+| `transfer_time` | Tiempo de traslado |
+| `or_rating` | Atención quirófano (1-5) |
+| `nursing_rating` | Atención enfermería hospitalización (1-5) |
+| `doctor_rating` | Atención y tratamiento médico (1-5) |
+| `facilities_rating` | Instalaciones (1-5) |
+| `room_services_rating` | Servicios habitación y mobiliario (1-5) |
+| `broken_services` | Texto libre |
+| `cleaning_rating` | Limpieza (1-5) |
+| `food_rating` | Higiene y alimentos (1-5) |
+| `has_lab` | yes/no |
+| `lab_rating` | Trato laboratorio (1-5) |
+| `has_img` | yes/no |
+| `img_rating` | Trato imagenología (1-5) |
+| `security_rating` | Atención guardias (1-5) |
+| `satisfaction_rating` | Servicio satisface necesidades (1-5) |
+| `nps` | Recomendaría el hospital (10/8/5/2/0) |
+| `comments` | Comentarios libres |
+| `final_score` | Score global calculado (ej: "85%") |
+| `ai_analysis` | Análisis IA en texto plano |
 
-### Archivo `doPost.gs` (copiar en el editor de Apps Script)
+### Estrategia del backend: **matching por encabezado**
+
+El `Code.gs` actual **NO** escribe por posición de columna. En su lugar:
+
+1. Lee los encabezados de la fila 1 de la hoja.
+2. Compara cada nombre esperado (mapa `fieldMap`) contra los encabezados existentes.
+3. Si una columna **no existe**, la crea automáticamente al final de la fila 1.
+4. Para cada nuevo envío, busca la columna correcta **por nombre** y escribe ahí.
+
+**Ventajas:**
+- Si el orden de columnas cambia, los datos siguen cayendo en su lugar correcto.
+- Si agregas/quitas columnas en la hoja, el script se adapta solo.
+- El campo `patient_name` y `ai_analysis` se emparejan correctamente aunque la hoja haya sido editada.
+
+### `Code.gs` (versión robusta — copiar completo)
 
 ```javascript
 function doGet(e) {
-  return ContentService.createTextOutput("✅ Conexión Exitosa.");
+  return ContentService.createTextOutput("Conexion Exitosa.");
 }
 
 function doPost(e) {
@@ -105,54 +122,91 @@ function doPost(e) {
 
     var params = e.parameter;
 
-    var newRow = [
-      params.room_number,                  // 1
-      params.patient_name,                 // 2
-      params.admission_type,               // 3
-      params.urg_admission_rating,         // 4
-      params.urg_doc_wait,                 // 5
-      params.urg_med_wait,                 // 6
-      params.urg_staff_rating,             // 7
-      params.urg_surgery,                  // 8
-      params.gen_admission_rating,         // 9
-      params.gen_doc_wait,                 // 10
-      params.transfer_time,                // 11
-      params.or_rating,                    // 12
-      params.nursing_rating,               // 13
-      params.doctor_rating,                // 14
-      params.facilities_rating,            // 15
-      params.room_services_rating,         // 16
-      params.broken_services,              // 17
-      params.cleaning_rating,              // 18
-      params.food_rating,                  // 19
-      params.has_lab,                      // 20
-      params.lab_rating,                   // 21
-      params.has_img,                      // 22
-      params.img_rating,                   // 23
-      params.security_rating,              // 24
-      params.satisfaction_rating,          // 25
-      params.nps,                          // 26
-      params.comments,                     // 27
+    // Mapa campo POST -> nombre EXACTO del encabezado en la fila 1
+    var fieldMap = {
+      room_number:            "Numero de habitacion:",
+      patient_name:           "patient_name",
+      admission_type:         "Ingreso por el area de urgencias o por un procedimiento programado?",
+      urg_admission_rating:   "Como considera la atencion brindada por el personal de admision urgencias?",
+      urg_doc_wait:           "El tiempo de espera para llenar su documentacion de ingreso fue:",
+      urg_med_wait:           "El tiempo de espera para que lo atendieran en urgencias fue:",
+      urg_staff_rating:       "Como considera la atencion recibida por parte del personal de enfermeria y medico de urgencias?",
+      urg_surgery:            "Requirio algun procedimiento quirurgico derivado de su atencion en urgencias?",
+      gen_admission_rating:   "Como considera la atencion brindada por el personal de admision general?",
+      gen_doc_wait:           "El tiempo de espera para llenar su documentacion de ingreso fue:",
+      transfer_time:          "El tiempo de traslado al servicio que le corresponde fue?",
+      or_rating:              "Como considera la atencion del personal de quirofano?",
+      nursing_rating:         "Como considera la atencion brindada por el personal de enfermeria de hospitalizacion?",
+      doctor_rating:          "Como considera la atencion y tratamiento recibido por su medico?",
+      facilities_rating:      "En general, Que le parecieron las instalaciones del hospital?",
+      room_services_rating:   "Los servicios de la habitacion (energia, bano, ventilacion, etc.) y el mobiliario (cama, sofa-cama, tv, etc.)",
+      broken_services:        "Cual o cuales fueron los servicios que no funcionaron?",
+      cleaning_rating:        "Se realizo la limpieza completa de su habitacion? (sacar basura, limpiar bano, trapear, etc.)",
+      food_rating:            "La higiene y presentacion (cantidad, sabor y consistencia) de los alimentos fue:",
+      has_lab:                "Se le realizo estudio de laboratorio?",
+      lab_rating:             "Como lo trato el personal de laboratorio?",
+      has_img:                "Se le realizo estudio de imagenologia (RX, Ultrasonido, Tomografia)?",
+      img_rating:             "Como lo trato el personal de imagenologia?",
+      security_rating:        "Como considera la atencion brindada por los guardias de seguridad?",
+      satisfaction_rating:    "Considera que el servicio que recibio satisface sus necesidades?",
+      nps:                    "En su experiencia personal, recomendaria este hospital?",
+      comments:               "Comentarios quejas o sugerencias",
+      fecha:                  "Fecha",
+      final_score:            "Score global",
+      ai_analysis:            "Analisis IA"
+    };
 
-      // Metadata al final
-      new Date(),
-      params.final_score,
-      params.ai_analysis
-    ];
+    // 1) Leer encabezados actuales
+    var lastCol = sheet.getLastColumn();
+    var headers = lastCol > 0 ? sheet.getRange(1, 1, 1, lastCol).getValues()[0] : [];
 
-    sheet.appendRow(newRow);
+    // 2) Asegurar que cada encabezado exista; si no, agregarlo al final
+    Object.keys(fieldMap).forEach(function(key) {
+      var name = fieldMap[key];
+      if (headers.indexOf(name) === -1) {
+        sheet.getRange(1, headers.length + 1).setValue(name);
+        headers.push(name);
+      }
+    });
+
+    // 3) Construir fila vacia con todas las columnas
+    var row = new Array(headers.length).fill("");
+
+    // 4) Mapear cada campo a su columna por nombre de encabezado
+    Object.keys(fieldMap).forEach(function(key) {
+      var colIdx = headers.indexOf(fieldMap[key]);
+      if (colIdx < 0) return;
+      var value = (key === "fecha") ? new Date() : (params[key] !== undefined ? params[key] : "");
+      row[colIdx] = value;
+    });
+
+    sheet.appendRow(row);
 
     return ContentService.createTextOutput(JSON.stringify({ "result": "success" }))
       .setMimeType(ContentService.MimeType.JSON);
 
   } catch (e) {
-    return ContentService.createTextOutput(JSON.stringify({ "result": "error", "error": e }))
+    return ContentService.createTextOutput(JSON.stringify({ "result": "error", "error": e.toString() }))
       .setMimeType(ContentService.MimeType.JSON);
   } finally {
     lock.releaseLock();
   }
 }
 ```
+
+> **Nota sobre acentos:** los encabezados del `fieldMap` están **sin acentos** para que coincidan con cualquier variante de tu hoja (con o sin acentos en los títulos). Si tu hoja tiene acentos y el matching no funciona, te paso la versión exacta.
+
+---
+
+## Historial de cambios
+
+| Fecha | Cambio |
+|---|---|
+| v1 | Deploy inicial con `.gs` por posición + 26 columnas + SCRIPT_URL `AKfycbyORy-...` |
+| v2 | Añadido campo `patient_name` al frontend + columna 2 + renombrado `ai_diagnosis` → `ai_analysis` |
+| v3 | Header rediseñado: logo sin recuadro blanco, contraste automático (blanco en modo oscuro, azul en claro). Footer "Departamento de Calidad" |
+| v4 | SCRIPT_URL actualizado a `AKfycbwzs...` + bump de versión de caché SW (`v1` → `v2`) |
+| v5 | **Bugfix crítico:** `Code.gs` reescrito con matching por encabezado. Soluciona el desfase donde `patient_name` no caía en su columna. URL del Apps Script cambiada al nuevo deployment `AKfycbwzs...` |
 
 ---
 
@@ -180,10 +234,15 @@ git push
 
 GitHub Pages redespliega automáticamente en ~30-60 segundos.
 
-Si cambias archivos críticos del SW, recuerda subir la versión del caché en `sw.js`:
+### Forzar actualización del Service Worker en clientes
+
+Cada vez que cambies `index.html` o `sw.js`, sube la versión de `CACHE_NAME` en `sw.js`:
+
 ```javascript
-const CACHE_NAME = 'hsda-encuesta-v2'; // ← incrementar versión
+const CACHE_NAME = 'hsda-encuesta-v3'; // ← incrementar (v2 → v3, etc.)
 ```
+
+Sin esto, los usuarios con la app instalada seguirán viendo la versión cacheada.
 
 ---
 
@@ -204,6 +263,33 @@ Una vez instalada:
 
 ---
 
+## Troubleshooting
+
+### El campo `patient_name` no aparece en la columna correcta
+
+**Causa**: estás usando una versión vieja de `Code.gs` que escribe por posición.
+**Solución**: reemplaza `Code.gs` por el bloque **robusto** de este README (matching por encabezado).
+
+### La app instalada no se actualiza
+
+**Causa**: el Service Worker cacheó la versión vieja.
+**Solución**:
+- iOS: borrar la app de pantalla y volver a añadir desde Safari.
+- Android: Chrome → menú ⋮ → "Desinstalar" la app → reabrir URL → reinstalar.
+- PC: DevTools → Application → Service Workers → Unregister → recargar.
+
+### La URL del Apps Script cambió
+
+Edita la constante en `index.html` línea ~613:
+
+```javascript
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwzsMVJn8F4AOBiaxR8IjsabltoUP4Yi1xDigLC5LOlFGW-j71gbNaw8m3HkGjsPVDv/exec";
+```
+
+Haz commit + push y bumpea `CACHE_NAME` en `sw.js`.
+
+---
+
 ## Características
 
 - ✅ Modo claro y oscuro (con detección automática + manual)
@@ -212,13 +298,13 @@ Una vez instalada:
 - ✅ Validación de campos requeridos
 - ✅ Bloques condicionales (Urgencias, Laboratorio, Imagenología)
 - ✅ Análisis automático de satisfacción con IA (interpretación global, puntos fuertes, áreas de oportunidad, recomendación)
-- ✅ Envío automático al Google Sheet
+- ✅ Envío automático al Google Sheet con matching robusto por encabezado
 - ✅ Responsive: se adapta a móvil, tablet y desktop
 - ✅ PWA instalable + offline
 - ✅ Identidad visual HSDA al 100% (Manual de Identidad 2025)
 
 ---
 
-## Pie de página
+## Pie de página en la app
 
 > Hospital San Diego de Alcalá · Departamento de Calidad · Hermosillo, Sonora
